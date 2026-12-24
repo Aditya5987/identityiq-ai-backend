@@ -24,7 +24,18 @@ const app = express();
 
 const PORT = Number(process.env.PORT) || 5000;
 
-app.use(cors());
+// app.use(cors());
+
+app.use(
+    cors({
+        origin: [
+            "https://calm-coast-0e78d0400.4.azurestaticapps.net",
+            "http://localhost:5173",
+        ],
+        methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allowedHeaders: ["Content-Type", "Authorization"],
+    })
+);
 app.use(express.json());
 
 
