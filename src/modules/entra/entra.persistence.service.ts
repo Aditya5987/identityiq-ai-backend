@@ -3,10 +3,14 @@ import { randomUUID } from "node:crypto";
 import { identityIqDatabase } from "../../config/cosmos.js";
 import type { DirectoryMember } from "./entra.membership.service.js";
 
+
+
 interface EntraUser {
     id: string;
     displayName: string;
-    userPrincipalName?: string;
+    userPrincipalName: string;
+    mail?: string | null;
+    accountEnabled?: boolean;
 }
 
 interface EntraGroup {
@@ -27,6 +31,8 @@ interface IdentityDocument {
     sourceObjectId?: string;
     displayName?: string;
     userPrincipalName?: string;
+    mail?: string | null;
+    accountEnabled?: boolean;
 
     description?: string;
     groupTypes?: string[];
@@ -146,6 +152,8 @@ export async function persistEntraDiscovery(
             sourceObjectId: user.id,
             displayName: user.displayName,
             userPrincipalName: user.userPrincipalName,
+            mail: user.mail ?? null,
+            accountEnabled: user.accountEnabled,
             collectedAt,
             lastSeenCollectionId: collectionId,
             lastSeenAt: collectedAt,
@@ -300,7 +308,10 @@ export async function isEntraGroupInOrganization(
                     WHERE c.organizationId = @organizationId
                     AND c.provider = @provider
                     AND c.type = @type
-                    AND c.sourceObjectId = @groupId
+                    AND (
+                        c.id = @groupId
+                        OR c.sourceObjectId = @groupId
+                    )
                     AND c.isActive = true
                 `,
                 parameters: [
@@ -315,4 +326,34 @@ export async function isEntraGroupInOrganization(
         .fetchAll();
 
     return resources.length > 0;
+}
+
+
+export async function getEntraGroupSourceObjectId(
+    organizationId: string,
+    groupId: string
+): Promise<string | undefined> {
+    const { resources } = await identitiesContainer.items
+        .query<string>(
+            {
+                query: `
+                    SELECT VALUE c.sourceObjectId FROM c
+                    WHERE c.organizationId = @organizationId
+                    AND c.provider = @provider
+                    AND c.type = @type
+                    AND c.id = @groupId
+                    AND c.isActive = true
+                `,
+                parameters: [
+                    { name: "@organizationId", value: organizationId },
+                    { name: "@provider", value: "microsoft_entra" },
+                    { name: "@type", value: "group" },
+                    { name: "@groupId", value: groupId }
+                ]
+            },
+            { partitionKey: organizationId }
+        )
+        .fetchAll();
+
+    return resources[0];
 }

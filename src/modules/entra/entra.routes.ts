@@ -9,7 +9,8 @@ import {
     persistEntraDiscovery,
     getEntraUsers,
     getEntraGroups,
-    isEntraGroupInOrganization
+    isEntraGroupInOrganization,
+    getEntraGroupSourceObjectId
 } from "./entra.persistence.service.js";
 
 import {
@@ -140,8 +141,26 @@ router.get("/groups/:groupId/members", async (req, res) => {
             integrationId
         );
 
+        // const members = await discoverGroupMembers(
+        //     groupId,
+        //     accessToken
+        // );
+
+        const graphGroupId = await getEntraGroupSourceObjectId(
+            organization.organizationId,
+            groupId
+        );
+
+        if (!graphGroupId) {
+            res.status(404).json({
+                success: false,
+                message: "Microsoft Entra group ID could not be resolved."
+            });
+            return;
+        }
+
         const members = await discoverGroupMembers(
-            groupId,
+            graphGroupId,
             accessToken
         );
 

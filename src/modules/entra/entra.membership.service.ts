@@ -5,6 +5,7 @@ export interface DirectoryMember {
     id: string;
     displayName?: string;
     userPrincipalName?: string;
+     mail?: string;
     "@odata.type": string;
 }
 
@@ -21,7 +22,8 @@ export async function discoverGroupMembers(
     const members: DirectoryMember[] = [];
 
     let nextUrl: string | undefined =
-        `https://graph.microsoft.com/v1.0/groups/${encodeURIComponent(groupId)}/members?$select=id,displayName`;
+        // `https://graph.microsoft.com/v1.0/groups/${encodeURIComponent(groupId)}/members?$select=id,displayName`;
+        `https://graph.microsoft.com/v1.0/groups/${encodeURIComponent(groupId)}/members?$select=id,displayName,mail,userPrincipalName`;
 
     while (nextUrl) {
         const data: GraphMembersResponse =

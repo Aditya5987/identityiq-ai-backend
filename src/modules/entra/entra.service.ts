@@ -5,6 +5,8 @@ export interface EntraUser {
     id: string;
     displayName: string;
     userPrincipalName: string;
+    mail?: string | null;
+    accountEnabled?: boolean;
 }
 
 interface GraphUsersResponse {
@@ -19,10 +21,10 @@ export async function discoverEntraUsers(
     const users: EntraUser[] = [];
 
     let nextUrl: string | undefined =
-        "https://graph.microsoft.com/v1.0/users?$select=id,displayName,userPrincipalName&$top=100";
+        "https://graph.microsoft.com/v1.0/users?$select=id,displayName,userPrincipalName,mail,accountEnabled&$top=100";
 
     while (nextUrl) {
-       const data: GraphUsersResponse =
+        const data: GraphUsersResponse =
             await graphGet<GraphUsersResponse>(
                 nextUrl,
                 accessToken
